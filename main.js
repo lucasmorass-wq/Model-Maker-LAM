@@ -2,6 +2,7 @@ const { app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron')
 const path = require('path');
 const https = require('https');
 const pkg = require('./package.json');
+const fs = require('fs');
 
 let win;
 let manual = false;
@@ -12,7 +13,13 @@ function createWindow() {
     backgroundColor: '#1c2430', title: 'Model Maker Dental',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
-  win.loadFile(path.join(__dirname, 'app', 'ModelMaker-Dental.html'));
+  const file = path.join(__dirname, 'app', 'ModelMaker-Dental.html');
+  if (!fs.existsSync(file)) {
+    dialog.showErrorBox('Falta un archivo del programa', 'No se encontró app/ModelMaker-Dental.html dentro de la aplicación.\nSubí ese archivo a la carpeta "app" del repositorio y publicá una versión nueva.\n\nRuta buscada: ' + file);
+  }
+  win.loadFile(file).catch(err => dialog.showErrorBox('No se pudo abrir el programa', String(err && err.message || err)));
+  win.webContents.on('did-fail-load', (e, code, desc) => dialog.showErrorBox('Error al cargar', desc + ' (' + code + ')'));
+  win.webContents.on('render-process-gone', (e, d) => dialog.showErrorBox('El programa se cerró', 'Motivo: ' + d.reason));
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); shell.openExternal(url); } });
   win.on('page-title-updated', e => e.preventDefault());
@@ -66,7 +73,7 @@ function buildMenu() {
     ...(mac ? [{ label: app.name, submenu: [{ role: 'about', label: 'Acerca de' }, { type: 'separator' }, { role: 'hide', label: 'Ocultar' }, { role: 'quit', label: 'Salir' }] }] : []),
     { label: 'Archivo', submenu: [mac ? { role: 'close', label: 'Cerrar' } : { role: 'quit', label: 'Salir' }] },
     { label: 'Editar', submenu: [{ role: 'undo', label: 'Deshacer' }, { role: 'redo', label: 'Rehacer' }, { type: 'separator' }, { role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Pegar' }, { role: 'selectAll', label: 'Seleccionar todo' }] },
-    { label: 'Ver', submenu: [{ role: 'togglefullscreen', label: 'Pantalla completa' }, { role: 'zoomIn', label: 'Acercar' }, { role: 'zoomOut', label: 'Alejar' }, { role: 'resetZoom', label: 'Tamaño normal' }] },
+    { label: 'Ver', submenu: [{ role: 'toggleDevTools', label: 'Herramientas de desarrollo' }, { type: 'separator' }, { role: 'togglefullscreen', label: 'Pantalla completa' }, { role: 'zoomIn', label: 'Acercar' }, { role: 'zoomOut', label: 'Alejar' }, { role: 'resetZoom', label: 'Tamaño normal' }] },
     { label: 'Ayuda', submenu: [
       { label: 'Buscar actualizaciones…', click: () => { manual = true; app.isPackaged ? check() : info('Modo desarrollo', 'Las actualizaciones solo funcionan en la app instalada.'); } },
       { label: 'Versión ' + pkg.version, enabled: false }] }
