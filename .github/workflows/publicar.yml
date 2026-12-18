@@ -1,0 +1,45 @@
+name: Publicar versión
+
+# Se ejecuta a mano: GitHub > Actions > "Publicar versión" > Run workflow
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Número de versión nueva (ej.: 1.0.1). Tiene que ser mayor que la anterior.'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Configurar versión y repositorio
+        shell: bash
+        run: |
+          node -e "
+          const fs=require('fs'),p=JSON.parse(fs.readFileSync('package.json','utf8'));
+          const [o,r]=process.env.GITHUB_REPOSITORY.split('/');
+          p.version=process.env.VERSION;
+          p.repository={type:'git',url:'https://github.com/'+o+'/'+r+'.git'};
+          p.build.publish=[{provider:'github',owner:o,repo:r,releaseType:'release'}];
+          fs.writeFileSync('package.json',JSON.stringify(p,null,2));"
+        env:
+          VERSION: ${{ github.event.inputs.version }}
+      - run: npm install --no-audit --no-fund
+      - name: Compilar y publicar (Windows)
+        if: matrix.os == 'windows-latest'
+        run: npx electron-builder --win --publish always
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+      - name: Compilar y publicar (Mac)
+        if: matrix.os == 'macos-latest'
+        run: npx electron-builder --mac --x64 --arm64 --publish always
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
