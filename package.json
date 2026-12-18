@@ -1,0 +1,27 @@
+{
+  "name": "modelmaker-dental",
+  "productName": "Model Maker Dental",
+  "version": "1.0.0",
+  "description": "Modelos dentales imprimibles a partir de escaneos STL/PLY",
+  "main": "main.js",
+  "author": "Model Maker Dental",
+  "license": "UNLICENSED",
+  "repository": { "type": "git", "url": "https://github.com/TU-USUARIO/modelmaker-dental.git" },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "dependencies": { "electron-updater": "^6.3.9" },
+  "devDependencies": { "electron": "^33.2.1", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "ar.modelmaker.dental",
+    "productName": "Model Maker Dental",
+    "files": ["main.js", "app/**", "package.json"],
+    "directories": { "buildResources": "build" },
+    "publish": [{ "provider": "github", "owner": "TU-USUARIO", "repo": "modelmaker-dental", "releaseType": "release" }],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "deleteAppDataOnUninstall": false },
+    "mac": { "target": ["dmg", "zip"], "category": "public.app-category.medical", "icon": "build/icon.png" },
+    "dmg": { "writeUpdateInfo": true }
+  }
+}
